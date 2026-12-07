@@ -254,22 +254,50 @@ HTML_CONTENT = r"""<!DOCTYPE html>
     <!-- MAIN CONTENT -->
     <main class="w-full max-w-4xl mx-auto p-3 space-y-4">
 
-        <!-- DASHBOARD VIEW -->
+        <!-- DASHBOARD VIEW (WITH DAILY, MONTHLY & YEARLY VIEWS) -->
         <section id="view-dashboard" class="space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-4 obsidian-key">
-                <div>
-                    <h2 class="text-base font-black">Store Overview</h2>
-                    <p id="live-clock" class="text-[11px] text-slate-400 font-medium">Loading clock...</p>
+            <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-4 obsidian-key space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 id="dash-overview-title" class="text-base font-black">Store Overview — Daily</h2>
+                        <p id="live-clock" class="text-[11px] text-slate-400 font-medium">Loading clock...</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div id="dash-picker-day" class="flex items-center gap-1.5">
+                            <label for="dash-date" class="text-[10px] font-bold uppercase text-slate-400">Date:</label>
+                            <input type="date" id="dash-date" onchange="renderDashboard()" class="bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-xl px-3 py-1.5 text-xs font-bold text-indigo-400">
+                        </div>
+
+                        <div id="dash-picker-month" class="hidden flex items-center gap-1.5">
+                            <label for="dash-month" class="text-[10px] font-bold uppercase text-slate-400">Month:</label>
+                            <input type="month" id="dash-month" onchange="renderDashboard()" class="bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-xl px-3 py-1.5 text-xs font-bold text-indigo-400">
+                        </div>
+
+                        <div id="dash-picker-year" class="hidden flex items-center gap-1.5">
+                            <label for="dash-year" class="text-[10px] font-bold uppercase text-slate-400">Year:</label>
+                            <select id="dash-year" onchange="renderDashboard()" class="bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-xl px-3 py-1.5 text-xs font-bold text-indigo-400"></select>
+                        </div>
+                    </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <label for="dash-date" class="text-[10px] font-bold uppercase text-slate-400">Date:</label>
-                    <input type="date" id="dash-date" onchange="renderDashboard()" class="bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-xl px-3 py-1.5 text-xs font-bold text-indigo-400">
+
+                <!-- DAILY / MONTHLY / YEARLY SWITCHER -->
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                    <button id="dash-mode-daily" onclick="setDashboardMode('daily')" class="py-1.5 rounded-xl text-xs font-black bg-indigo-600 text-white obsidian-key">
+                        Daily
+                    </button>
+                    <button id="dash-mode-monthly" onclick="setDashboardMode('monthly')" class="py-1.5 rounded-xl text-xs font-black bg-slate-200 dark:bg-[#12151C] text-slate-500 dark:text-slate-400 obsidian-key">
+                        Monthly
+                    </button>
+                    <button id="dash-mode-yearly" onclick="setDashboardMode('yearly')" class="py-1.5 rounded-xl text-xs font-black bg-slate-200 dark:bg-[#12151C] text-slate-500 dark:text-slate-400 obsidian-key">
+                        Yearly
+                    </button>
                 </div>
             </div>
 
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-4 obsidian-key space-y-1">
-                    <span class="text-[10px] font-black uppercase text-slate-400 block">Selected Day Sales</span>
+                    <span id="dash-sales-label" class="text-[10px] font-black uppercase text-slate-400 block">Selected Day Sales</span>
                     <div id="dash-sales" class="text-xl font-black text-emerald-400">₱0</div>
                     <span id="dash-tx-count" class="text-[10px] text-slate-400 block">0 items</span>
                 </div>
@@ -281,26 +309,26 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 </div>
 
                 <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-4 obsidian-key space-y-1">
-                    <span class="text-[10px] font-black uppercase text-slate-400 block">Day Net Cash Flow</span>
+                    <span id="dash-net-label" class="text-[10px] font-black uppercase text-slate-400 block">Day Net Cash Flow</span>
                     <div id="dash-day-net" class="text-xl font-black text-indigo-400">₱0</div>
                     <span id="dash-net-detail" class="text-[10px] text-slate-400 block">Sales + Capital − Stock − Ice</span>
                 </div>
 
                 <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-4 obsidian-key space-y-1">
-                    <span class="text-[10px] font-black uppercase text-slate-400 block">Store Running Balance</span>
+                    <span id="dash-bal-label" class="text-[10px] font-black uppercase text-slate-400 block">Store Running Balance</span>
                     <div id="dash-running-bal" class="text-xl font-black text-amber-400">₱0</div>
-                    <span class="text-[10px] text-slate-400 block">Cumulative vault balance</span>
+                    <span id="dash-bal-detail" class="text-[10px] text-slate-400 block">Cumulative vault balance</span>
                 </div>
             </div>
 
             <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-4 obsidian-key space-y-2.5">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-xs font-black uppercase tracking-wider text-indigo-400">
+                    <h3 id="dash-detail-heading" class="text-xs font-black uppercase tracking-wider text-indigo-400">
                         <i class="fa-solid fa-list-ol mr-1"></i> Sales on Selected Date
                     </h3>
                     <button onclick="switchTab('dailyrecord')" class="text-xs font-bold text-indigo-400 hover:underline">Open Daily Record →</button>
                 </div>
-                <div id="dash-sales-list" class="space-y-2 text-xs"></div>
+                <div id="dash-detail-list" class="space-y-2 text-xs"></div>
             </div>
         </section>
 
@@ -364,15 +392,13 @@ HTML_CONTENT = r"""<!DOCTYPE html>
 
     <script>
         const STORAGE_KEYS = {
-            sales: 'ibanez_v8_sales',
-            ledger: 'ibanez_v8_ledger'
+            sales: 'ibanez_v9_sales',
+            ledger: 'ibanez_v9_ledger'
         };
-
-        const SEED_SALES = [];
-        const SEED_LEDGER = {};
 
         let sales = JSON.parse(localStorage.getItem(STORAGE_KEYS.sales)) || [];
         let ledger = JSON.parse(localStorage.getItem(STORAGE_KEYS.ledger)) || {};
+        let dashboardMode = 'daily';
 
         function getTodayISO() {
             return new Date().toISOString().split('T')[0];
@@ -388,6 +414,13 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             const day = String(dt.getDate()).padStart(2, '0');
             const yr = dt.getFullYear();
             return `${mon} ${day}, ${yr}`;
+        }
+
+        function formatMonthLabel(ymStr) {
+            if (!ymStr || !ymStr.includes('-')) return 'December 2026';
+            const [y, m] = ymStr.split('-').map(Number);
+            const dt = new Date(y, (m || 1) - 1, 1);
+            return dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         }
 
         function persistData() {
@@ -425,6 +458,29 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             renderAll();
         }
 
+        function setDashboardMode(mode) {
+            dashboardMode = mode;
+            const modes = ['daily', 'monthly', 'yearly'];
+            modes.forEach(m => {
+                const btn = document.getElementById(`dash-mode-${m}`);
+                btn.className = (m === mode)
+                    ? 'py-1.5 rounded-xl text-xs font-black bg-indigo-600 text-white obsidian-key'
+                    : 'py-1.5 rounded-xl text-xs font-black bg-slate-200 dark:bg-[#12151C] text-slate-500 dark:text-slate-400 obsidian-key';
+            });
+
+            document.getElementById('dash-picker-day').classList.toggle('hidden', mode !== 'daily');
+            document.getElementById('dash-picker-month').classList.toggle('hidden', mode !== 'monthly');
+            document.getElementById('dash-picker-year').classList.toggle('hidden', mode !== 'yearly');
+
+            const titleMap = {
+                daily: 'Store Overview — Daily',
+                monthly: 'Store Overview — Monthly',
+                yearly: 'Store Overview — Yearly'
+            };
+            document.getElementById('dash-overview-title').textContent = titleMap[mode];
+            renderDashboard();
+        }
+
         function updateClock() {
             const now = new Date();
             const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -434,7 +490,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         }
         setInterval(updateClock, 1000);
 
-        // Disabled auto-creation of ledger rows so no date is added automatically
+        // Disabled automatic ledger row creation
         function ensureLedgerDate(_dateStr) {
             return;
         }
@@ -616,6 +672,18 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             });
         }
 
+        function syncYearOptions(rowsAsc) {
+            const yearSelect = document.getElementById('dash-year');
+            const currentYear = yearSelect.value || getTodayISO().slice(0, 4);
+            const yearsSet = new Set([getTodayISO().slice(0, 4), '2026']);
+            rowsAsc.forEach(r => {
+                if (r.date && r.date.length >= 4) yearsSet.add(r.date.slice(0, 4));
+            });
+            const sortedYears = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
+            yearSelect.innerHTML = sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
+            yearSelect.value = sortedYears.includes(currentYear) ? currentYear : sortedYears[0];
+        }
+
         function fmtPeso(num) {
             const sign = num < 0 ? '-' : '';
             return `${sign}₱${Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -629,50 +697,186 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         }
 
         function renderDashboard() {
-            const selectedDate = document.getElementById('dash-date').value || getTodayISO();
             const rowsAsc = computeChronologicalRows();
-            const match = rowsAsc.find(r => r.date === selectedDate) || {
-                date: selectedDate,
-                salesList: [],
-                salesTotal: 0,
-                extraCapital: 0,
-                stockPurchase: 0,
-                iceExpense: 0,
-                netDelta: 0,
-                runningBalance: rowsAsc.length ? rowsAsc[rowsAsc.length - 1].runningBalance : 0,
-                remarks: ''
-            };
+            syncYearOptions(rowsAsc);
 
-            const totalOutflows = match.stockPurchase + match.iceExpense;
-            document.getElementById('dash-sales').textContent = fmtPeso(match.salesTotal);
-            document.getElementById('dash-tx-count').textContent = `${match.salesList.length} item(s)`;
-            document.getElementById('dash-outflows').textContent = fmtPeso(totalOutflows);
-            document.getElementById('dash-outflow-detail').textContent = `Stock ₱${match.stockPurchase} • Ice ₱${match.iceExpense}`;
-
+            const totalSalesEl = document.getElementById('dash-sales');
+            const txCountEl = document.getElementById('dash-tx-count');
+            const outflowsEl = document.getElementById('dash-outflows');
+            const outflowDetailEl = document.getElementById('dash-outflow-detail');
             const dayNetEl = document.getElementById('dash-day-net');
-            dayNetEl.textContent = fmtPeso(match.netDelta);
-            dayNetEl.className = match.netDelta < 0 ? 'text-xl font-black text-rose-400' : 'text-xl font-black text-indigo-400';
-            document.getElementById('dash-net-detail').textContent = match.extraCapital > 0
-                ? `Includes +₱${match.extraCapital} Extra Capital`
-                : 'Sales + Capital − Stock − Ice';
+            const netDetailEl = document.getElementById('dash-net-detail');
+            const runningBalEl = document.getElementById('dash-running-bal');
+            const balDetailEl = document.getElementById('dash-bal-detail');
+            const detailHeadingEl = document.getElementById('dash-detail-heading');
+            const listEl = document.getElementById('dash-detail-list');
 
-            document.getElementById('dash-running-bal').textContent = fmtPeso(match.runningBalance);
+            if (dashboardMode === 'daily') {
+                const selectedDate = document.getElementById('dash-date').value || getTodayISO();
+                const match = rowsAsc.find(r => r.date === selectedDate) || {
+                    date: selectedDate,
+                    salesList: [],
+                    salesTotal: 0,
+                    extraCapital: 0,
+                    stockPurchase: 0,
+                    iceExpense: 0,
+                    netDelta: 0,
+                    runningBalance: rowsAsc.length ? rowsAsc[rowsAsc.length - 1].runningBalance : 0
+                };
 
-            const listEl = document.getElementById('dash-sales-list');
-            if (!match.salesList.length) {
-                listEl.innerHTML = `<p class="text-slate-400 py-2">No numbered sales items recorded for ${formatDisplayDate(selectedDate)} yet.</p>`;
+                document.getElementById('dash-sales-label').textContent = 'Selected Day Sales';
+                document.getElementById('dash-net-label').textContent = 'Day Net Cash Flow';
+                document.getElementById('dash-bal-label').textContent = 'Store Running Balance';
+                balDetailEl.textContent = 'Cumulative vault balance';
+
+                totalSalesEl.textContent = fmtPeso(match.salesTotal);
+                txCountEl.textContent = `${match.salesList.length} item(s)`;
+                outflowsEl.textContent = fmtPeso(match.stockPurchase + match.iceExpense);
+                outflowDetailEl.textContent = `Stock ₱${match.stockPurchase} • Ice ₱${match.iceExpense}`;
+
+                dayNetEl.textContent = fmtPeso(match.netDelta);
+                dayNetEl.className = match.netDelta < 0 ? 'text-xl font-black text-rose-400' : 'text-xl font-black text-indigo-400';
+                netDetailEl.textContent = match.extraCapital > 0
+                    ? `Includes +₱${match.extraCapital} Extra Capital`
+                    : 'Sales + Capital − Stock − Ice';
+
+                runningBalEl.textContent = fmtPeso(match.runningBalance);
+
+                detailHeadingEl.innerHTML = `<i class="fa-solid fa-list-ol mr-1"></i> Sales on ${formatDisplayDate(selectedDate)}`;
+                if (!match.salesList.length) {
+                    listEl.innerHTML = `<p class="text-slate-400 py-2">No numbered sales items recorded for ${formatDisplayDate(selectedDate)} yet.</p>`;
+                } else {
+                    listEl.innerHTML = match.salesList.map((s, idx) => `
+                        <div class="flex items-center justify-between bg-slate-100 dark:bg-[#12151C] border border-slate-300 dark:border-obsidianBorder rounded-2xl px-3 py-2">
+                            <div class="min-w-0 pr-2">
+                                <span class="font-black text-indigo-400 mr-1.5">#${idx + 1}</span>
+                                <span class="font-bold">${s.customer}</span>
+                                <span class="text-slate-400 block text-[11px] truncate">${s.items}</span>
+                            </div>
+                            <span class="font-black text-emerald-400 shrink-0">${fmtPeso(s.amount)}</span>
+                        </div>
+                    `).join('');
+                }
                 return;
             }
-            listEl.innerHTML = match.salesList.map((s, idx) => `
-                <div class="flex items-center justify-between bg-slate-100 dark:bg-[#12151C] border border-slate-300 dark:border-obsidianBorder rounded-2xl px-3 py-2">
-                    <div class="min-w-0 pr-2">
-                        <span class="font-black text-indigo-400 mr-1.5">#${idx + 1}</span>
-                        <span class="font-bold">${s.customer}</span>
-                        <span class="text-slate-400 block text-[11px] truncate">${s.items}</span>
+
+            if (dashboardMode === 'monthly') {
+                const activeYM = document.getElementById('dash-month').value || getTodayISO().slice(0, 7);
+                const monthRows = rowsAsc.filter(r => r.date.startsWith(activeYM));
+                const monthSales = monthRows.reduce((sum, r) => sum + r.salesTotal, 0);
+                const monthStock = monthRows.reduce((sum, r) => sum + r.stockPurchase, 0);
+                const monthIce = monthRows.reduce((sum, r) => sum + r.iceExpense, 0);
+                const monthCapital = monthRows.reduce((sum, r) => sum + r.extraCapital, 0);
+                const monthNet = monthRows.reduce((sum, r) => sum + r.netDelta, 0);
+                const monthItems = monthRows.reduce((sum, r) => sum + r.salesList.length, 0);
+                const priorRows = rowsAsc.filter(r => r.date < `${activeYM}-01`);
+                const endMonthBal = monthRows.length
+                    ? monthRows[monthRows.length - 1].runningBalance
+                    : (priorRows.length ? priorRows[priorRows.length - 1].runningBalance : 0);
+
+                document.getElementById('dash-sales-label').textContent = 'Month Sales Total';
+                document.getElementById('dash-net-label').textContent = 'Month Net Cash Flow';
+                document.getElementById('dash-bal-label').textContent = 'Month End Balance';
+                balDetailEl.textContent = formatMonthLabel(activeYM);
+
+                totalSalesEl.textContent = fmtPeso(monthSales);
+                txCountEl.textContent = `${monthRows.length} day(s) • ${monthItems} item(s)`;
+                outflowsEl.textContent = fmtPeso(monthStock + monthIce);
+                outflowDetailEl.textContent = `Stock ₱${monthStock} • Ice ₱${monthIce}`;
+
+                dayNetEl.textContent = fmtPeso(monthNet);
+                dayNetEl.className = monthNet < 0 ? 'text-xl font-black text-rose-400' : 'text-xl font-black text-indigo-400';
+                netDetailEl.textContent = monthCapital > 0
+                    ? `Includes +₱${monthCapital} Extra Capital`
+                    : 'Sales + Capital − Stock − Ice';
+
+                runningBalEl.textContent = fmtPeso(endMonthBal);
+
+                detailHeadingEl.innerHTML = `<i class="fa-solid fa-calendar-days mr-1"></i> Daily Breakdown — ${formatMonthLabel(activeYM)}`;
+                if (!monthRows.length) {
+                    listEl.innerHTML = `<p class="text-slate-400 py-2">No records for ${formatMonthLabel(activeYM)} yet.</p>`;
+                } else {
+                    listEl.innerHTML = [...monthRows].reverse().map(r => `
+                        <div class="flex items-center justify-between gap-2 bg-slate-100 dark:bg-[#12151C] border border-slate-300 dark:border-obsidianBorder rounded-2xl px-3 py-2">
+                            <div class="min-w-0">
+                                <span class="font-black text-indigo-400 block">${formatDisplayDate(r.date)}</span>
+                                <span class="text-[11px] text-slate-400">
+                                    Sales ${fmtPeso(r.salesTotal)}${r.extraCapital > 0 ? ` • Cap +${fmtPeso(r.extraCapital)}` : ''} • Exp ${fmtPeso(r.stockPurchase + r.iceExpense)}
+                                </span>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="font-black text-xs block ${r.netDelta < 0 ? 'text-rose-400' : 'text-emerald-400'}">Net ${fmtPeso(r.netDelta)}</span>
+                                <span class="text-[10px] text-slate-400 font-bold">Bal: ${fmtPeso(r.runningBalance)}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                return;
+            }
+
+            // YEARLY VIEW
+            const selectedYear = document.getElementById('dash-year').value || getTodayISO().slice(0, 4);
+            const yearRows = rowsAsc.filter(r => r.date.startsWith(`${selectedYear}-`));
+            const yearSales = yearRows.reduce((sum, r) => sum + r.salesTotal, 0);
+            const yearStock = yearRows.reduce((sum, r) => sum + r.stockPurchase, 0);
+            const yearIce = yearRows.reduce((sum, r) => sum + r.iceExpense, 0);
+            const yearCapital = yearRows.reduce((sum, r) => sum + r.extraCapital, 0);
+            const yearNet = yearRows.reduce((sum, r) => sum + r.netDelta, 0);
+            const priorYearRows = rowsAsc.filter(r => r.date < `${selectedYear}-01-01`);
+            const endYearBal = yearRows.length
+                ? yearRows[yearRows.length - 1].runningBalance
+                : (priorYearRows.length ? priorYearRows[priorYearRows.length - 1].runningBalance : 0);
+
+            document.getElementById('dash-sales-label').textContent = 'Year Sales Total';
+            document.getElementById('dash-net-label').textContent = 'Year Net Cash Flow';
+            document.getElementById('dash-bal-label').textContent = 'Year End Balance';
+            balDetailEl.textContent = `Fiscal Year ${selectedYear}`;
+
+            totalSalesEl.textContent = fmtPeso(yearSales);
+            txCountEl.textContent = `${yearRows.length} active day(s)`;
+            outflowsEl.textContent = fmtPeso(yearStock + yearIce);
+            outflowDetailEl.textContent = `Stock ₱${yearStock} • Ice ₱${yearIce}`;
+
+            dayNetEl.textContent = fmtPeso(yearNet);
+            dayNetEl.className = yearNet < 0 ? 'text-xl font-black text-rose-400' : 'text-xl font-black text-indigo-400';
+            netDetailEl.textContent = yearCapital > 0
+                ? `Includes +₱${yearCapital} Extra Capital`
+                : 'Sales + Capital − Stock − Ice';
+
+            runningBalEl.textContent = fmtPeso(endYearBal);
+
+            detailHeadingEl.innerHTML = `<i class="fa-solid fa-chart-column mr-1"></i> Monthly Breakdown — ${selectedYear}`;
+            const monthBuckets = [];
+            for (let m = 12; m >= 1; m--) {
+                const ym = `${selectedYear}-${String(m).padStart(2, '0')}`;
+                const mRows = yearRows.filter(r => r.date.startsWith(ym));
+                if (!mRows.length) continue;
+                const mSales = mRows.reduce((sum, r) => sum + r.salesTotal, 0);
+                const mExp = mRows.reduce((sum, r) => sum + r.stockPurchase + r.iceExpense, 0);
+                const mCap = mRows.reduce((sum, r) => sum + r.extraCapital, 0);
+                const mNet = mRows.reduce((sum, r) => sum + r.netDelta, 0);
+                const mBal = mRows[mRows.length - 1].runningBalance;
+                monthBuckets.push({ ym, label: formatMonthLabel(ym), mSales, mExp, mCap, mNet, mBal });
+            }
+
+            if (!monthBuckets.length) {
+                listEl.innerHTML = `<p class="text-slate-400 py-2">No records for ${selectedYear} yet.</p>`;
+            } else {
+                listEl.innerHTML = monthBuckets.map(mb => `
+                    <div class="flex items-center justify-between gap-2 bg-slate-100 dark:bg-[#12151C] border border-slate-300 dark:border-obsidianBorder rounded-2xl px-3 py-2">
+                        <div class="min-w-0">
+                            <span class="font-black text-indigo-400 block">${mb.label}</span>
+                            <span class="text-[11px] text-slate-400">
+                                Sales ${fmtPeso(mb.mSales)}${mb.mCap > 0 ? ` • Cap +${fmtPeso(mb.mCap)}` : ''} • Exp ${fmtPeso(mb.mExp)}
+                            </span>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="font-black text-xs block ${mb.mNet < 0 ? 'text-rose-400' : 'text-emerald-400'}">Net ${fmtPeso(mb.mNet)}</span>
+                            <span class="text-[10px] text-slate-400 font-bold">Bal: ${fmtPeso(mb.mBal)}</span>
+                        </div>
                     </div>
-                    <span class="font-black text-emerald-400 shrink-0">${fmtPeso(s.amount)}</span>
-                </div>
-            `).join('');
+                `).join('');
+            }
         }
 
         function resetDateFilter() {
@@ -735,8 +939,9 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 `).join('');
             }
 
+            const rowsDesc = [...rowsAsc].reverse();
             const filterDate = document.getElementById('dr-filter-date').value;
-            const baseList = filterDate ? rowsDesc.filter(r => r.date === filterDate) : [...rowsAsc].reverse().filter(r => r.date.startsWith(activeYM));
+            const baseList = filterDate ? rowsDesc.filter(r => r.date === filterDate) : rowsDesc.filter(r => r.date.startsWith(activeYM));
             const listEl = document.getElementById('dr-numbered-list');
 
             if (!baseList.length) {
@@ -789,6 +994,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         window.onload = function () {
             const today = getTodayISO();
             document.getElementById('dash-date').value = today;
+            document.getElementById('dash-month').value = today.slice(0, 7);
             document.getElementById('dr-month-picker').value = today.slice(0, 7);
             renderAll();
         };
