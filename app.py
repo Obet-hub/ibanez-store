@@ -94,11 +94,11 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             </div>
             <button id="menu-btn-edit" class="w-full text-left px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#12151C] hover:bg-indigo-600/15 text-xs font-bold flex items-center gap-2.5">
                 <i class="fa-solid fa-pen-to-square text-indigo-400 w-4 text-center"></i>
-                <span>Edit Ledger Row (Stock / Ice / Salary / Take-Out)</span>
+                <span>Edit Ledger Row (Sales / Stock / Ice / Salary / Take-Out)</span>
             </button>
             <button id="menu-btn-sale" class="w-full text-left px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#12151C] hover:bg-emerald-600/15 text-xs font-bold flex items-center gap-2.5">
                 <i class="fa-solid fa-plus-circle text-emerald-400 w-4 text-center"></i>
-                <span>Add Sale for This Date</span>
+                <span>Add Numbered Sale Item for This Date</span>
             </button>
             <button id="menu-btn-delete" class="w-full text-left px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#12151C] hover:bg-rose-600/15 text-xs font-bold text-rose-400 flex items-center gap-2.5">
                 <i class="fa-solid fa-trash w-4 text-center"></i>
@@ -129,12 +129,12 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         </div>
     </div>
 
-    <!-- ADD SALE MODAL -->
+    <!-- ADD NUMBERED SALE ITEM MODAL -->
     <div id="sale-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl w-full max-w-md p-5 space-y-3.5 shadow-2xl">
             <div class="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-obsidianBorder">
                 <h3 class="font-black text-sm text-emerald-400 flex items-center gap-2">
-                    <i class="fa-solid fa-cash-register"></i> Log Daily Sale
+                    <i class="fa-solid fa-cash-register"></i> Log Numbered Sale Item
                 </h3>
                 <button onclick="closeSaleModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -163,7 +163,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         </div>
     </div>
 
-    <!-- LEDGER ROW MODAL -->
+    <!-- LEDGER ROW MODAL (WITH DAILY SALES INPUT) -->
     <div id="ledger-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl w-full max-w-md p-5 space-y-3.5 shadow-2xl">
             <div class="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-obsidianBorder">
@@ -173,9 +173,15 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 <button onclick="closeLedgerModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="space-y-2.5 text-xs">
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Date</label>
-                    <input type="date" id="le-date" class="w-full bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-xl px-3 py-2 font-bold">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Date</label>
+                        <input type="date" id="le-date" class="w-full bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-xl px-3 py-2 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-emerald-400 mb-1">Daily Sales (₱)</label>
+                        <input type="number" id="le-daily-sales" step="0.01" value="0" placeholder="0" class="w-full bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-xl px-3 py-2 font-black text-emerald-400">
+                    </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
@@ -303,9 +309,8 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             </div>
         </section>
 
-        <!-- DAILY RECORD VIEW (CALENDAR MONTH ON TOP + NO HORIZONTAL SCROLL + 3-DOT ACTIONS) -->
+        <!-- DAILY RECORD VIEW -->
         <section id="view-dailyrecord" class="hidden space-y-4">
-            <!-- CALENDAR MONTH HEADER ON TOP -->
             <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-3.5 obsidian-key flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <div class="w-9 h-9 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center">
@@ -330,14 +335,13 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 </div>
             </div>
 
-            <!-- STACKED DAILY NOTEBOOK CARDS (NO HORIZONTAL SCROLL + 3-DOT MENU) -->
             <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-4 obsidian-key space-y-3">
                 <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-obsidianBorder">
                     <div>
                         <h3 class="text-xs font-black uppercase tracking-wider text-indigo-400">
                             <i class="fa-solid fa-book mr-1"></i> Daily Notebook Sheet
                         </h3>
-                        <p class="text-[10px] text-slate-400">Auto ₱300/day salary • Stock • Ice/Exp. • Take-Out (+/-) • Running Balance</p>
+                        <p class="text-[10px] text-slate-400">Auto ₱300/day salary • Sales • Stock • Ice/Exp. • Take-Out (+/-) • Running Balance</p>
                     </div>
                     <button onclick="openLedgerModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs obsidian-key shrink-0">
                         <i class="fa-solid fa-plus mr-1"></i> Add Row
@@ -347,7 +351,6 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 <div id="notebook-cards-list" class="space-y-2.5"></div>
             </div>
 
-            <!-- NUMBERED DAILY SALES CARDS -->
             <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-4 obsidian-key space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-obsidianBorder">
                     <h3 class="text-xs font-black uppercase tracking-wider text-indigo-400">
@@ -367,8 +370,8 @@ HTML_CONTENT = r"""<!DOCTYPE html>
     <script>
         const DAILY_SALARY_DEFAULT = 300;
         const STORAGE_KEYS = {
-            sales: 'ibanez_v4_sales',
-            ledger: 'ibanez_v4_ledger'
+            sales: 'ibanez_v5_sales',
+            ledger: 'ibanez_v5_ledger'
         };
 
         const SEED_SALES = [
@@ -376,9 +379,9 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         ];
 
         const SEED_LEDGER = {
-            '2026-12-05': { stockPurchase: 0, iceExpense: 0, salary: DAILY_SALARY_DEFAULT, takeOut: 1729, remarks: 'Opening balance' },
-            '2026-12-06': { stockPurchase: 1003, iceExpense: 172, salary: DAILY_SALARY_DEFAULT, takeOut: 0, remarks: '' },
-            '2026-12-07': { stockPurchase: 0, iceExpense: 0, salary: DAILY_SALARY_DEFAULT, takeOut: 0, remarks: '' }
+            '2026-12-05': { dailySales: 0, stockPurchase: 0, iceExpense: 0, salary: DAILY_SALARY_DEFAULT, takeOut: 1729, remarks: 'Opening balance' },
+            '2026-12-06': { dailySales: 564, stockPurchase: 1003, iceExpense: 172, salary: DAILY_SALARY_DEFAULT, takeOut: 0, remarks: '' },
+            '2026-12-07': { dailySales: 0, stockPurchase: 0, iceExpense: 0, salary: DAILY_SALARY_DEFAULT, takeOut: 0, remarks: '' }
         };
 
         let sales = JSON.parse(localStorage.getItem(STORAGE_KEYS.sales)) || JSON.parse(JSON.stringify(SEED_SALES));
@@ -443,6 +446,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         function ensureLedgerDate(dateStr) {
             if (!ledger[dateStr]) {
                 ledger[dateStr] = {
+                    dailySales: 0,
                     stockPurchase: 0,
                     iceExpense: 0,
                     salary: DAILY_SALARY_DEFAULT,
@@ -509,6 +513,10 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 items,
                 amount
             });
+            const itemsSum = sales.filter(s => s.date === dateStr).reduce((acc, s) => acc + (s.amount || 0), 0);
+            if (itemsSum > (ledger[dateStr].dailySales || 0)) {
+                ledger[dateStr].dailySales = itemsSum;
+            }
             persistData();
             closeSaleModal();
             renderAll();
@@ -526,7 +534,11 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             const target = dateStr || document.getElementById('dr-filter-date').value || document.getElementById('dash-date').value || new Date().toISOString().split('T')[0];
             ensureLedgerDate(target);
             const row = ledger[target];
+            const itemsSum = sales.filter(s => s.date === target).reduce((acc, s) => acc + (s.amount || 0), 0);
+            const currentDailySales = (row.dailySales !== undefined && row.dailySales !== null) ? row.dailySales : itemsSum;
+
             document.getElementById('le-date').value = target;
+            document.getElementById('le-daily-sales').value = currentDailySales;
             document.getElementById('le-stock').value = row.stockPurchase || 0;
             document.getElementById('le-ice').value = row.iceExpense || 0;
             document.getElementById('le-salary').value = row.salary !== undefined ? row.salary : DAILY_SALARY_DEFAULT;
@@ -543,6 +555,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             const dateStr = document.getElementById('le-date').value;
             if (!dateStr) return;
             ledger[dateStr] = {
+                dailySales: parseFloat(document.getElementById('le-daily-sales').value) || 0,
                 stockPurchase: parseFloat(document.getElementById('le-stock').value) || 0,
                 iceExpense: parseFloat(document.getElementById('le-ice').value) || 0,
                 salary: parseFloat(document.getElementById('le-salary').value) || 0,
@@ -596,8 +609,9 @@ HTML_CONTENT = r"""<!DOCTYPE html>
 
             return allDates.map(d => {
                 const daySalesList = salesByDate[d] || [];
-                const daySalesTotal = daySalesList.reduce((sum, item) => sum + (item.amount || 0), 0);
-                const row = ledger[d] || { stockPurchase: 0, iceExpense: 0, salary: DAILY_SALARY_DEFAULT, takeOut: 0, remarks: '' };
+                const itemsSum = daySalesList.reduce((sum, item) => sum + (item.amount || 0), 0);
+                const row = ledger[d] || { dailySales: null, stockPurchase: 0, iceExpense: 0, salary: DAILY_SALARY_DEFAULT, takeOut: 0, remarks: '' };
+                const daySalesTotal = (row.dailySales !== undefined && row.dailySales !== null) ? (parseFloat(row.dailySales) || 0) : itemsSum;
                 const stockPurchase = row.stockPurchase || 0;
                 const iceExpense = row.iceExpense || 0;
                 const salary = row.salary !== undefined ? row.salary : DAILY_SALARY_DEFAULT;
@@ -651,7 +665,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
 
             const totalOutflows = match.stockPurchase + match.iceExpense + match.salary;
             document.getElementById('dash-sales').textContent = fmtPeso(match.salesTotal);
-            document.getElementById('dash-tx-count').textContent = `${match.salesList.length} sale(s)`;
+            document.getElementById('dash-tx-count').textContent = `${match.salesList.length} item(s)`;
             document.getElementById('dash-outflows').textContent = fmtPeso(totalOutflows);
             document.getElementById('dash-outflow-detail').textContent = `Stock ₱${match.stockPurchase} • Ice ₱${match.iceExpense} • Sal ₱${match.salary}`;
 
@@ -663,7 +677,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
 
             const listEl = document.getElementById('dash-sales-list');
             if (!match.salesList.length) {
-                listEl.innerHTML = `<p class="text-slate-400 py-2">No sales recorded for ${formatDisplayDate(selectedDate)} yet.</p>`;
+                listEl.innerHTML = `<p class="text-slate-400 py-2">No numbered sales items recorded for ${formatDisplayDate(selectedDate)} yet.</p>`;
                 return;
             }
             listEl.innerHTML = match.salesList.map((s, idx) => `
@@ -772,12 +786,12 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                             </div>
                         </div>
                     `).join('')
-                    : '<p class="text-[11px] text-slate-400 italic">No sales logged on this date.</p>';
+                    : '<p class="text-[11px] text-slate-400 italic">No numbered sale items logged on this date.</p>';
 
                 return `
                     <div class="bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-2xl p-3.5 space-y-2.5">
                         <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-obsidianBorder">
-                            <span class="font-black text-indigo-400"><i class="fa-regular fa-calendar mr-1"></i> ${formatDisplayDate(day.date)} (${day.salesList.length} sales)</span>
+                            <span class="font-black text-indigo-400"><i class="fa-regular fa-calendar mr-1"></i> ${formatDisplayDate(day.date)} (${day.salesList.length} items)</span>
                             <div class="flex items-center gap-2">
                                 <span class="font-black text-emerald-400 text-sm">${fmtPeso(day.salesTotal)}</span>
                                 <button onclick="openRowMenu('${day.date}')" class="w-7 h-7 rounded-lg bg-white dark:bg-obsidianCard border border-slate-300 dark:border-obsidianBorder flex items-center justify-center text-slate-400 hover:text-white" aria-label="Day actions">
