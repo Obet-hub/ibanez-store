@@ -6,7 +6,6 @@ import threading
 import socket
 
 PORT = 8090
-DAILY_OPERATOR_SALARY = 300
 
 
 def get_local_ip():
@@ -94,7 +93,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             </div>
             <button id="menu-btn-edit" class="w-full text-left px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#12151C] hover:bg-indigo-600/15 text-xs font-bold flex items-center gap-2.5">
                 <i class="fa-solid fa-pen-to-square text-indigo-400 w-4 text-center"></i>
-                <span>Edit Ledger Row (Sales / Stock / Ice / Salary)</span>
+                <span>Edit Ledger Row (Sales / Capital / Stock / Ice)</span>
             </button>
             <button id="menu-btn-sale" class="w-full text-left px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#12151C] hover:bg-emerald-600/15 text-xs font-bold flex items-center gap-2.5">
                 <i class="fa-solid fa-plus-circle text-emerald-400 w-4 text-center"></i>
@@ -163,7 +162,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         </div>
     </div>
 
-    <!-- LEDGER ROW MODAL (WITHOUT TAKE-OUT) -->
+    <!-- LEDGER ROW MODAL (WITH EXTRA CAPITAL / STARTING BALANCE) -->
     <div id="ledger-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl w-full max-w-md p-5 space-y-3.5 shadow-2xl">
             <div class="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-obsidianBorder">
@@ -195,14 +194,15 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase text-indigo-400 mb-1">Operator Salary (₱)</label>
-                        <input type="number" id="le-salary" step="0.01" value="300" class="w-full bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-xl px-3 py-2 font-bold">
+                        <label class="block text-[10px] font-bold uppercase text-sky-400 mb-1">Extra Capital (₱)</label>
+                        <input type="number" id="le-capital" step="0.01" value="0" placeholder="e.g. 2000" class="w-full bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-xl px-3 py-2 font-black text-sky-400">
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Remarks</label>
-                        <input type="text" id="le-remarks" placeholder="e.g. restock / notes" class="w-full bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-xl px-3 py-2 font-bold">
+                        <input type="text" id="le-remarks" placeholder="e.g. starting capital" class="w-full bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-xl px-3 py-2 font-bold">
                     </div>
                 </div>
+                <p class="text-[10px] text-slate-400">Use <strong>Extra Capital (₱)</strong> to add starting capital or temporary cash added to your running balance.</p>
             </div>
             <div class="flex gap-2 pt-1">
                 <button onclick="closeLedgerModal()" class="flex-1 bg-slate-200 dark:bg-obsidianBorder font-bold py-2.5 rounded-xl text-xs obsidian-key">Cancel</button>
@@ -220,7 +220,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 </div>
                 <div>
                     <h1 class="font-black text-sm leading-tight">Ibañez Vault</h1>
-                    <p class="text-[10px] text-amber-400 font-bold">Operator Salary: ₱300 / day</p>
+                    <p class="text-[10px] text-indigo-400 font-bold">Store Daily Ledger</p>
                 </div>
             </div>
 
@@ -275,15 +275,15 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 </div>
 
                 <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-4 obsidian-key space-y-1">
-                    <span class="text-[10px] font-black uppercase text-slate-400 block">Outflows (Stock + Ice + ₱300)</span>
+                    <span class="text-[10px] font-black uppercase text-slate-400 block">Expenses (Stock + Ice)</span>
                     <div id="dash-outflows" class="text-xl font-black text-rose-400">₱0</div>
-                    <span id="dash-outflow-detail" class="text-[10px] text-slate-400 block">Salary: ₱300</span>
+                    <span id="dash-outflow-detail" class="text-[10px] text-slate-400 block">Stock ₱0 • Ice ₱0</span>
                 </div>
 
                 <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-4 obsidian-key space-y-1">
                     <span class="text-[10px] font-black uppercase text-slate-400 block">Day Net Cash Flow</span>
                     <div id="dash-day-net" class="text-xl font-black text-indigo-400">₱0</div>
-                    <span class="text-[10px] text-slate-400 block">Sales − Stock − Ice − Salary</span>
+                    <span id="dash-net-detail" class="text-[10px] text-slate-400 block">Sales + Capital − Stock − Ice</span>
                 </div>
 
                 <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl p-4 obsidian-key space-y-1">
@@ -336,7 +336,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                         <h3 class="text-xs font-black uppercase tracking-wider text-indigo-400">
                             <i class="fa-solid fa-book mr-1"></i> Daily Notebook Sheet
                         </h3>
-                        <p class="text-[10px] text-slate-400">Auto ₱300/day salary • Sales • Stock • Ice/Exp. • Running Balance</p>
+                        <p class="text-[10px] text-slate-400">Sales • Extra Capital • Stock • Ice/Exp. • Running Balance</p>
                     </div>
                     <button onclick="openLedgerModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs obsidian-key shrink-0">
                         <i class="fa-solid fa-plus mr-1"></i> Add Row
@@ -363,19 +363,18 @@ HTML_CONTENT = r"""<!DOCTYPE html>
     </main>
 
     <script>
-        const DAILY_SALARY_DEFAULT = 300;
         const STORAGE_KEYS = {
-            sales: 'ibanez_v6_sales',
-            ledger: 'ibanez_v6_ledger'
+            sales: 'ibanez_v7_sales',
+            ledger: 'ibanez_v7_ledger'
         };
 
         const SEED_SALES = [
-            { id: 'S-101', date: '2026-12-06', customer: 'Walk-in Customer', items: 'Rice 5kg, Drinks x2', amount: 564 }
+            { id: 'S-101', date: '2026-12-06', customer: 'Walk-in Customer', items: 'Rice 5kg, Drinks x2', amount: 394 }
         ];
 
         const SEED_LEDGER = {
-            '2026-12-05': { dailySales: 610, stockPurchase: 0, iceExpense: 0, salary: 0, remarks: '' },
-            '2026-12-06': { dailySales: 564, stockPurchase: 1003, iceExpense: 172, salary: DAILY_SALARY_DEFAULT, remarks: '' }
+            '2026-12-05': { dailySales: 610, extraCapital: 0, stockPurchase: 0, iceExpense: 0, remarks: '' },
+            '2026-12-06': { dailySales: 394, extraCapital: 0, stockPurchase: 0, iceExpense: 0, remarks: '' }
         };
 
         let sales = JSON.parse(localStorage.getItem(STORAGE_KEYS.sales)) || JSON.parse(JSON.stringify(SEED_SALES));
@@ -441,9 +440,9 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             if (!ledger[dateStr]) {
                 ledger[dateStr] = {
                     dailySales: 0,
+                    extraCapital: 0,
                     stockPurchase: 0,
                     iceExpense: 0,
-                    salary: DAILY_SALARY_DEFAULT,
                     remarks: ''
                 };
             }
@@ -534,7 +533,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             document.getElementById('le-daily-sales').value = currentDailySales;
             document.getElementById('le-stock').value = row.stockPurchase || 0;
             document.getElementById('le-ice').value = row.iceExpense || 0;
-            document.getElementById('le-salary').value = row.salary !== undefined ? row.salary : DAILY_SALARY_DEFAULT;
+            document.getElementById('le-capital').value = row.extraCapital || 0;
             document.getElementById('le-remarks').value = row.remarks || '';
             document.getElementById('ledger-modal').classList.remove('hidden');
         }
@@ -550,7 +549,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 dailySales: parseFloat(document.getElementById('le-daily-sales').value) || 0,
                 stockPurchase: parseFloat(document.getElementById('le-stock').value) || 0,
                 iceExpense: parseFloat(document.getElementById('le-ice').value) || 0,
-                salary: parseFloat(document.getElementById('le-salary').value) || 0,
+                extraCapital: parseFloat(document.getElementById('le-capital').value) || 0,
                 remarks: document.getElementById('le-remarks').value.trim()
             };
             persistData();
@@ -601,22 +600,22 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             return allDates.map(d => {
                 const daySalesList = salesByDate[d] || [];
                 const itemsSum = daySalesList.reduce((sum, item) => sum + (item.amount || 0), 0);
-                const row = ledger[d] || { dailySales: null, stockPurchase: 0, iceExpense: 0, salary: DAILY_SALARY_DEFAULT, remarks: '' };
+                const row = ledger[d] || { dailySales: null, extraCapital: 0, stockPurchase: 0, iceExpense: 0, remarks: '' };
                 const daySalesTotal = (row.dailySales !== undefined && row.dailySales !== null) ? (parseFloat(row.dailySales) || 0) : itemsSum;
-                const stockPurchase = row.stockPurchase || 0;
-                const iceExpense = row.iceExpense || 0;
-                const salary = row.salary !== undefined ? row.salary : DAILY_SALARY_DEFAULT;
+                const extraCapital = parseFloat(row.extraCapital) || 0;
+                const stockPurchase = parseFloat(row.stockPurchase) || 0;
+                const iceExpense = parseFloat(row.iceExpense) || 0;
 
-                const netDelta = daySalesTotal - stockPurchase - iceExpense - salary;
+                const netDelta = daySalesTotal + extraCapital - stockPurchase - iceExpense;
                 running += netDelta;
 
                 return {
                     date: d,
                     salesList: daySalesList,
                     salesTotal: daySalesTotal,
+                    extraCapital,
                     stockPurchase,
                     iceExpense,
-                    salary,
                     netDelta,
                     runningBalance: running,
                     remarks: row.remarks || ''
@@ -643,23 +642,26 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 date: selectedDate,
                 salesList: [],
                 salesTotal: 0,
+                extraCapital: 0,
                 stockPurchase: 0,
                 iceExpense: 0,
-                salary: DAILY_SALARY_DEFAULT,
-                netDelta: -DAILY_SALARY_DEFAULT,
+                netDelta: 0,
                 runningBalance: rowsAsc.length ? rowsAsc[rowsAsc.length - 1].runningBalance : 0,
                 remarks: ''
             };
 
-            const totalOutflows = match.stockPurchase + match.iceExpense + match.salary;
+            const totalOutflows = match.stockPurchase + match.iceExpense;
             document.getElementById('dash-sales').textContent = fmtPeso(match.salesTotal);
             document.getElementById('dash-tx-count').textContent = `${match.salesList.length} item(s)`;
             document.getElementById('dash-outflows').textContent = fmtPeso(totalOutflows);
-            document.getElementById('dash-outflow-detail').textContent = `Stock ₱${match.stockPurchase} • Ice ₱${match.iceExpense} • Sal ₱${match.salary}`;
+            document.getElementById('dash-outflow-detail').textContent = `Stock ₱${match.stockPurchase} • Ice ₱${match.iceExpense}`;
 
             const dayNetEl = document.getElementById('dash-day-net');
             dayNetEl.textContent = fmtPeso(match.netDelta);
             dayNetEl.className = match.netDelta < 0 ? 'text-xl font-black text-rose-400' : 'text-xl font-black text-indigo-400';
+            document.getElementById('dash-net-detail').textContent = match.extraCapital > 0
+                ? `Includes +₱${match.extraCapital} Extra Capital`
+                : 'Sales + Capital − Stock − Ice';
 
             document.getElementById('dash-running-bal').textContent = fmtPeso(match.runningBalance);
 
@@ -724,16 +726,16 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                                 <strong class="text-emerald-400 font-black">${fmtPeso(r.salesTotal)}</strong>
                             </div>
                             <div class="bg-white dark:bg-obsidianCard rounded-xl p-2 border border-slate-200 dark:border-obsidianBorder/60">
+                                <span class="text-[9px] uppercase text-slate-400 block">Extra Capital</span>
+                                <strong class="text-sky-400 font-black">${r.extraCapital > 0 ? '+' + fmtPeso(r.extraCapital) : fmtPeso(r.extraCapital)}</strong>
+                            </div>
+                            <div class="bg-white dark:bg-obsidianCard rounded-xl p-2 border border-slate-200 dark:border-obsidianBorder/60">
                                 <span class="text-[9px] uppercase text-slate-400 block">Stock Purch.</span>
                                 <strong class="text-amber-400 font-black">${fmtPeso(r.stockPurchase)}</strong>
                             </div>
                             <div class="bg-white dark:bg-obsidianCard rounded-xl p-2 border border-slate-200 dark:border-obsidianBorder/60">
                                 <span class="text-[9px] uppercase text-slate-400 block">Ice / Exp.</span>
                                 <strong class="text-rose-400 font-black">${fmtPeso(r.iceExpense)}</strong>
-                            </div>
-                            <div class="bg-white dark:bg-obsidianCard rounded-xl p-2 border border-slate-200 dark:border-obsidianBorder/60">
-                                <span class="text-[9px] uppercase text-slate-400 block">Salary</span>
-                                <strong class="text-indigo-300 font-black">${fmtPeso(r.salary)}</strong>
                             </div>
                         </div>
                     </div>
