@@ -85,7 +85,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             <div class="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-obsidianBorder">
                 <div>
                     <span class="text-[10px] font-black uppercase text-slate-400 block">Day Actions</span>
-                    <h4 id="menu-target-date" class="font-black text-sm text-indigo-400">Dec 06, 2026</h4>
+                    <h4 id="menu-target-date" class="font-black text-sm text-indigo-400">Dec 07, 2026</h4>
                 </div>
                 <button onclick="closeRowMenu()" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#12151C] text-slate-400 hover:text-white flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
@@ -162,7 +162,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         </div>
     </div>
 
-    <!-- LEDGER ROW MODAL (WITH EXTRA CAPITAL / STARTING BALANCE) -->
+    <!-- LEDGER ROW MODAL -->
     <div id="ledger-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-white dark:bg-obsidianCard border-2 border-slate-300 dark:border-obsidianBorder rounded-3xl w-full max-w-md p-5 space-y-3.5 shadow-2xl">
             <div class="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-obsidianBorder">
@@ -364,21 +364,19 @@ HTML_CONTENT = r"""<!DOCTYPE html>
 
     <script>
         const STORAGE_KEYS = {
-            sales: 'ibanez_v7_sales',
-            ledger: 'ibanez_v7_ledger'
+            sales: 'ibanez_v8_sales',
+            ledger: 'ibanez_v8_ledger'
         };
 
-        const SEED_SALES = [
-            { id: 'S-101', date: '2026-12-06', customer: 'Walk-in Customer', items: 'Rice 5kg, Drinks x2', amount: 394 }
-        ];
+        const SEED_SALES = [];
+        const SEED_LEDGER = {};
 
-        const SEED_LEDGER = {
-            '2026-12-05': { dailySales: 610, extraCapital: 0, stockPurchase: 0, iceExpense: 0, remarks: '' },
-            '2026-12-06': { dailySales: 394, extraCapital: 0, stockPurchase: 0, iceExpense: 0, remarks: '' }
-        };
+        let sales = JSON.parse(localStorage.getItem(STORAGE_KEYS.sales)) || [];
+        let ledger = JSON.parse(localStorage.getItem(STORAGE_KEYS.ledger)) || {};
 
-        let sales = JSON.parse(localStorage.getItem(STORAGE_KEYS.sales)) || JSON.parse(JSON.stringify(SEED_SALES));
-        let ledger = JSON.parse(localStorage.getItem(STORAGE_KEYS.ledger)) || JSON.parse(JSON.stringify(SEED_LEDGER));
+        function getTodayISO() {
+            return new Date().toISOString().split('T')[0];
+        }
 
         function formatDisplayDate(isoDate) {
             if (!isoDate || !isoDate.includes('-')) return isoDate || '';
@@ -436,16 +434,9 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         }
         setInterval(updateClock, 1000);
 
-        function ensureLedgerDate(dateStr) {
-            if (!ledger[dateStr]) {
-                ledger[dateStr] = {
-                    dailySales: 0,
-                    extraCapital: 0,
-                    stockPurchase: 0,
-                    iceExpense: 0,
-                    remarks: ''
-                };
-            }
+        // Disabled auto-creation of ledger rows so no date is added automatically
+        function ensureLedgerDate(_dateStr) {
+            return;
         }
 
         function openRowMenu(dateStr) {
@@ -477,7 +468,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         }
 
         function openSaleModal(presetDate = null) {
-            const selectedDate = presetDate || document.getElementById('dr-filter-date').value || document.getElementById('dash-date').value || '2026-12-06';
+            const selectedDate = presetDate || document.getElementById('dr-filter-date').value || document.getElementById('dash-date').value || getTodayISO();
             document.getElementById('sale-date').value = selectedDate;
             document.getElementById('sale-customer').value = 'Walk-in Customer';
             document.getElementById('sale-items').value = '';
@@ -497,7 +488,6 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             if (!dateStr || amount <= 0) {
                 return showToast('Enter a valid date and amount.');
             }
-            ensureLedgerDate(dateStr);
             sales.push({
                 id: 'S-' + Date.now(),
                 date: dateStr,
@@ -505,9 +495,11 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 items,
                 amount
             });
-            const itemsSum = sales.filter(s => s.date === dateStr).reduce((acc, s) => acc + (s.amount || 0), 0);
-            if (itemsSum > (ledger[dateStr].dailySales || 0)) {
-                ledger[dateStr].dailySales = itemsSum;
+            if (ledger[dateStr]) {
+                const itemsSum = sales.filter(s => s.date === dateStr).reduce((acc, s) => acc + (s.amount || 0), 0);
+                if (itemsSum > (ledger[dateStr].dailySales || 0)) {
+                    ledger[dateStr].dailySales = itemsSum;
+                }
             }
             persistData();
             closeSaleModal();
@@ -523,11 +515,12 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         }
 
         function openLedgerModal(dateStr = null) {
-            const target = dateStr || document.getElementById('dr-filter-date').value || document.getElementById('dash-date').value || '2026-12-06';
-            ensureLedgerDate(target);
-            const row = ledger[target];
+            const target = dateStr || document.getElementById('dr-filter-date').value || document.getElementById('dash-date').value || getTodayISO();
+            const row = ledger[target] || { dailySales: 0, extraCapital: 0, stockPurchase: 0, iceExpense: 0, remarks: '' };
             const itemsSum = sales.filter(s => s.date === target).reduce((acc, s) => acc + (s.amount || 0), 0);
-            const currentDailySales = (row.dailySales !== undefined && row.dailySales !== null) ? row.dailySales : itemsSum;
+            const currentDailySales = ledger[target] && ledger[target].dailySales !== undefined && ledger[target].dailySales !== null
+                ? ledger[target].dailySales
+                : itemsSum;
 
             document.getElementById('le-date').value = target;
             document.getElementById('le-daily-sales').value = currentDailySales;
@@ -636,7 +629,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         }
 
         function renderDashboard() {
-            const selectedDate = document.getElementById('dash-date').value || '2026-12-06';
+            const selectedDate = document.getElementById('dash-date').value || getTodayISO();
             const rowsAsc = computeChronologicalRows();
             const match = rowsAsc.find(r => r.date === selectedDate) || {
                 date: selectedDate,
@@ -689,7 +682,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
 
         function renderDailyRecord() {
             const monthPicker = document.getElementById('dr-month-picker');
-            const activeYM = monthPicker.value || '2026-12';
+            const activeYM = monthPicker.value || getTodayISO().slice(0, 7);
             document.getElementById('calendar-month-banner').textContent = formatMonthBanner(activeYM);
 
             const rowsAsc = computeChronologicalRows();
@@ -703,7 +696,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
 
             const cardsContainer = document.getElementById('notebook-cards-list');
             if (!monthRowsDesc.length) {
-                cardsContainer.innerHTML = '<p class="text-xs text-slate-400 py-3 text-center">No entries for this month yet.</p>';
+                cardsContainer.innerHTML = '<p class="text-xs text-slate-400 py-3 text-center">No entries for this month yet. Tap + Add Row to add one.</p>';
             } else {
                 cardsContainer.innerHTML = monthRowsDesc.map(r => `
                     <div class="bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-2xl p-3 space-y-2">
@@ -794,8 +787,9 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         }
 
         window.onload = function () {
-            document.getElementById('dash-date').value = '2026-12-06';
-            document.getElementById('dr-month-picker').value = '2026-12';
+            const today = getTodayISO();
+            document.getElementById('dash-date').value = today;
+            document.getElementById('dr-month-picker').value = today.slice(0, 7);
             renderAll();
         };
     </script>
