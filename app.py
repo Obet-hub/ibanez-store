@@ -86,7 +86,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             <div class="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-obsidianBorder">
                 <div>
                     <span class="text-[10px] font-black uppercase text-slate-400 block">Day Actions</span>
-                    <h4 id="menu-target-date" class="font-black text-sm text-indigo-400">2026-12-07</h4>
+                    <h4 id="menu-target-date" class="font-black text-sm text-indigo-400">Dec 07, 2026</h4>
                 </div>
                 <button onclick="closeRowMenu()" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#12151C] text-slate-400 hover:text-white flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
@@ -367,8 +367,8 @@ HTML_CONTENT = r"""<!DOCTYPE html>
     <script>
         const DAILY_SALARY_DEFAULT = 300;
         const STORAGE_KEYS = {
-            sales: 'ibanez_v3_sales',
-            ledger: 'ibanez_v3_ledger'
+            sales: 'ibanez_v4_sales',
+            ledger: 'ibanez_v4_ledger'
         };
 
         const SEED_SALES = [
@@ -383,6 +383,18 @@ HTML_CONTENT = r"""<!DOCTYPE html>
 
         let sales = JSON.parse(localStorage.getItem(STORAGE_KEYS.sales)) || JSON.parse(JSON.stringify(SEED_SALES));
         let ledger = JSON.parse(localStorage.getItem(STORAGE_KEYS.ledger)) || JSON.parse(JSON.stringify(SEED_LEDGER));
+
+        function formatDisplayDate(isoDate) {
+            if (!isoDate || !isoDate.includes('-')) return isoDate || '';
+            const [y, m, d] = isoDate.split('-').map(Number);
+            const dt = new Date(y, (m || 1) - 1, d || 1);
+            if (isNaN(dt.getTime())) return isoDate;
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const mon = months[dt.getMonth()];
+            const day = String(dt.getDate()).padStart(2, '0');
+            const yr = dt.getFullYear();
+            return `${mon} ${day}, ${yr}`;
+        }
 
         function persistData() {
             localStorage.setItem(STORAGE_KEYS.sales, JSON.stringify(sales));
@@ -421,9 +433,10 @@ HTML_CONTENT = r"""<!DOCTYPE html>
 
         function updateClock() {
             const now = new Date();
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const formatted = `${months[now.getMonth()]} ${String(now.getDate()).padStart(2, '0')}, ${now.getFullYear()}`;
             document.getElementById('live-clock').textContent =
-                now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: '2-digit' }) +
-                ' • ' + now.toTimeString().split(' ')[0];
+                formatted + ' • ' + now.toTimeString().split(' ')[0];
         }
         setInterval(updateClock, 1000);
 
@@ -440,7 +453,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
         }
 
         function openRowMenu(dateStr) {
-            document.getElementById('menu-target-date').textContent = dateStr;
+            document.getElementById('menu-target-date').textContent = formatDisplayDate(dateStr);
             document.getElementById('menu-btn-edit').onclick = () => {
                 closeRowMenu();
                 openLedgerModal(dateStr);
@@ -464,7 +477,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
             delete ledger[dateStr];
             persistData();
             renderAll();
-            showToast(`Deleted row for ${dateStr}`);
+            showToast(`Deleted row for ${formatDisplayDate(dateStr)}`);
         }
 
         function openSaleModal(presetDate = null) {
@@ -650,7 +663,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
 
             const listEl = document.getElementById('dash-sales-list');
             if (!match.salesList.length) {
-                listEl.innerHTML = '<p class="text-slate-400 py-2">No sales recorded for this date yet.</p>';
+                listEl.innerHTML = `<p class="text-slate-400 py-2">No sales recorded for ${formatDisplayDate(selectedDate)} yet.</p>`;
                 return;
             }
             listEl.innerHTML = match.salesList.map((s, idx) => `
@@ -695,7 +708,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                         <div class="bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-2xl p-3 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2 min-w-0">
-                                    <span class="font-black text-xs text-indigo-400">${r.date}</span>
+                                    <span class="font-black text-xs text-indigo-400">${formatDisplayDate(r.date)}</span>
                                     ${r.remarks ? `<span class="text-[10px] px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 font-bold truncate">${r.remarks}</span>` : ''}
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
@@ -764,7 +777,7 @@ HTML_CONTENT = r"""<!DOCTYPE html>
                 return `
                     <div class="bg-slate-100 dark:bg-[#12151C] border-2 border-slate-300 dark:border-obsidianBorder rounded-2xl p-3.5 space-y-2.5">
                         <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-obsidianBorder">
-                            <span class="font-black text-indigo-400"><i class="fa-regular fa-calendar mr-1"></i> ${day.date} (${day.salesList.length} sales)</span>
+                            <span class="font-black text-indigo-400"><i class="fa-regular fa-calendar mr-1"></i> ${formatDisplayDate(day.date)} (${day.salesList.length} sales)</span>
                             <div class="flex items-center gap-2">
                                 <span class="font-black text-emerald-400 text-sm">${fmtPeso(day.salesTotal)}</span>
                                 <button onclick="openRowMenu('${day.date}')" class="w-7 h-7 rounded-lg bg-white dark:bg-obsidianCard border border-slate-300 dark:border-obsidianBorder flex items-center justify-center text-slate-400 hover:text-white" aria-label="Day actions">
